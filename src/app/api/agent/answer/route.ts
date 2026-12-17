@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 import {
   type AgentAnswer,
   createSseStream,
@@ -18,6 +19,9 @@ interface AnswerRequestBody {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAuth(req);
+  if (denied) return denied;
+
   let body: AnswerRequestBody;
   try {
     body = (await req.json()) as AnswerRequestBody;

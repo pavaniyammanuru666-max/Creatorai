@@ -38,8 +38,20 @@ Create a `.env.local` file in the project root (see `.env.example`):
 | Variable | Required | Scope | Description |
 | --- | --- | --- | --- |
 | `FAL_KEY` | Yes | Server only | Your fal.ai API key created with the **AGENT** permission preset from [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys). |
+| `EVALUATOR_USERNAME` | Yes | Server only | Username for the evaluator login. |
+| `EVALUATOR_PASSWORD` | Yes | Server only | Password for the evaluator login. |
+| `AUTH_SECRET` | Yes | Server only | Random string (**min 32 chars**) used to sign session cookies. Generate with `openssl rand -base64 48`. |
 
-> **Security Note:** `FAL_KEY` is read exclusively in Next.js Route Handlers (`src/lib/fal-server.ts`) and is never exposed to client bundles or `NEXT_PUBLIC_*` variables.
+> **Security Note:** `FAL_KEY` is read exclusively in Next.js Route Handlers (`src/lib/fal-server.ts`) and is never exposed to client bundles or `NEXT_PUBLIC_*` variables. The evaluator credentials and `AUTH_SECRET` are likewise read only on the server (`src/lib/auth.ts`).
+
+### Evaluator authentication
+
+The whole app sits behind a username/password login:
+
+- `src/proxy.ts` redirects unauthenticated page requests to `/login` and returns `401` JSON for unauthenticated `/api/*` requests.
+- Every API route (and the home page) also re-checks the session itself as defense in depth.
+- Sessions are HMAC-signed tokens in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS), valid for 24 hours.
+- If any of the three auth variables is missing (or `AUTH_SECRET` is shorter than 32 characters), login is disabled and everything stays locked (fails closed).
 
 ---
 
@@ -55,7 +67,7 @@ Create a `.env.local` file in the project root (see `.env.example`):
    ```bash
    cp .env.example .env.local
    ```
-   Open `.env.local` and set `FAL_KEY` to your fal.ai API key with the **AGENT** permission preset.
+   Open `.env.local` and set `FAL_KEY` to your fal.ai API key with the **AGENT** permission preset, plus `EVALUATOR_USERNAME`, `EVALUATOR_PASSWORD` and `AUTH_SECRET` (see above).
 4. **Run the development server**:
    ```bash
    npm run dev
@@ -84,7 +96,7 @@ Create a `.env.local` file in the project root (see `.env.example`):
 
 ## Version 2 Roadmap (Planned)
 
-- User authentication (OAuth / email sessions)
+- Per-user accounts (OAuth / email sessions) beyond the single evaluator login
 - Cloud-based conversation history & asset library sync
 - Multiple model selection per task inside the composer
 - Saved creative skills & reusable brand presets
@@ -102,15 +114,17 @@ Create a `.env.local` file in the project root (see `.env.example`):
 
 1. Push the repository to GitHub/GitLab/Bitbucket.
 2. Import the project in [Vercel](https://vercel.com/new).
-3. In **Project Settings → Environment Variables**, add `FAL_KEY` (with the `AGENT` permission preset).
-4. Deploy. Note that `/api/agent/stream` and `/api/agent/answer` export `maxDuration = 300` to accommodate long-running video generation streams.
+3. In **Project Settings → Environment Variables**, add `FAL_KEY` (with the `AGENT` permission preset), `EVALUATOR_USERNAME`, `EVALUATOR_PASSWORD` and `AUTH_SECRET` for the **Production** environment (and Preview if you use preview deployments). Do **not** tick any "expose to browser" option or prefix them with `NEXT_PUBLIC_`.
+4. Deploy (env var changes only apply to **new** deployments, so redeploy after adding them). Note that `/api/agent/stream` and `/api/agent/answer` export `maxDuration = 300` to accommodate long-running video generation streams.
 
 ### Option 2: Self-Hosted Node.js
 
 ```bash
 npm ci
 npm run build
-FAL_KEY=your_fal_api_key_here npm run start
+FAL_KEY=your_fal_api_key_here \
+EVALUATOR_USERNAME=evaluator EVALUATOR_PASSWORD=your_password \
+AUTH_SECRET=$(openssl rand -base64 48) npm run start
 ```
 
 Ensure outbound HTTPS access to `fal.ai` and `*.fal.media` is permitted from the server runtime.

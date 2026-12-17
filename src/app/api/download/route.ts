@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,9 @@ function sanitizeFilename(raw: string | null): string {
 }
 
 export async function GET(req: Request) {
+  const denied = await requireAuth(req);
+  if (denied) return denied;
+
   const { searchParams } = new URL(req.url);
   const rawUrl = searchParams.get("url");
   const rawFilename = searchParams.get("filename");
