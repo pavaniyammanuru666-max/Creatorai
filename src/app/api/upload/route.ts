@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 import { getServerFalClient, normalizeServerError } from "@/lib/fal-server";
 
 export const runtime = "nodejs";
@@ -14,6 +15,9 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export async function POST(req: Request) {
+  const denied = await requireAuth(req);
+  if (denied) return denied;
+
   try {
     const formData = await req.formData();
     const file = formData.get("file");

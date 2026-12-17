@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 import {
   buildAgentRequest,
   createSseStream,
@@ -23,6 +24,9 @@ interface StreamRequestBody {
 const VALID_MODES = new Set<GenerationMode>(["auto", "image", "video"]);
 
 export async function POST(req: Request) {
+  const denied = await requireAuth(req);
+  if (denied) return denied;
+
   let body: StreamRequestBody;
   try {
     body = (await req.json()) as StreamRequestBody;

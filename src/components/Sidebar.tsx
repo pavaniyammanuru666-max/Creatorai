@@ -1,9 +1,12 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import {
   Compass,
   Image as ImageIcon,
+  Loader2,
+  LogOut,
   MessageSquare,
   Plus,
   Settings,
@@ -70,6 +73,20 @@ export function Sidebar({
   onSelectSection,
   onOpenSettings,
 }: SidebarProps) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  };
+
   const sidebarBody = (
     <div className="flex h-full w-72 flex-col border-r border-white/[0.08] bg-[#0b0c12]">
       {/* Brand header */}
@@ -272,6 +289,19 @@ export function Sidebar({
             </span>
           </div>
           <span className="text-[10px] text-zinc-500">v1</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={signingOut}
+          className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-zinc-200 disabled:opacity-60"
+        >
+          {signingOut ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <LogOut className="size-3.5" />
+          )}
+          {signingOut ? "Signing out…" : "Sign out"}
         </button>
       </div>
     </div>

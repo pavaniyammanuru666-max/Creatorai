@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 import {
   getServerFalClient,
   normalizeServerError,
@@ -8,6 +9,9 @@ import {
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const denied = await requireAuth(req);
+  if (denied) return denied;
+
   let body: { responseId?: unknown };
   try {
     body = (await req.json()) as { responseId?: unknown };
